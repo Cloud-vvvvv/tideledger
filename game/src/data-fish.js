@@ -1,0 +1,116 @@
+// The 88 species of Tideledger. Each row: name, home water (0-7), rarity 0 common..4 legend,
+// preferred depth band 0 surface..3 abyss, base weight kg, base price in coins, temperament
+// (how it fights), body pattern, body colour, fin colour, and the codex note an angler reads.
+export const RARITY_NAMES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legend'];
+export const DEPTH_NAMES = ['Surface', 'Shallows', 'Midwater', 'Deep'];
+export const TEMPERAMENTS = ['Calm', 'Darter', 'Bruiser', 'Trickster', 'Surger', 'Diver'];
+
+const ROWS = [
+  // 0 Willowmere Pond
+  ['Pond Gudgeon',0,0,1,0.3,6,'Calm','plain','#9db38a','#6d8560','Nibbles twice, commits on the third.'],
+  ['Mirror Carp',0,1,2,2.4,22,'Bruiser','scales','#c9a86a','#8a6a3d','Scales like loose coins in the sun.'],
+  ['Reed Perch',0,0,1,0.6,9,'Darter','stripes','#7fae6e','#3f6b4f','Hunts the reed shadows at dawn.'],
+  ['Golden Tench',0,2,2,1.8,46,'Calm','plain','#d9b45b','#9a7a2e','Old pond royalty; never hurries.'],
+  ['Mud Catfish',0,1,3,3.6,34,'Diver','plain','#6b6f7a','#42454f','Whiskers read the bottom like braille.'],
+  ['Dawn Minnow',0,0,0,0.1,4,'Darter','stripe','#cfd8b8','#8fa37a','A silver flicker before the mist lifts.'],
+  ['Willow Pike',0,2,1,4.2,58,'Surger','spots','#5f7d4f','#33482c','Ambushes from the drowned willow roots.'],
+  ['Pearl Koi',0,3,1,2.9,140,'Trickster','patches','#f2e8d8','#d98a4b','Escaped a garden years ago. Still smug.'],
+  ['Old Mossback',0,4,3,11.5,420,'Bruiser','moss','#5c6e52','#39462f','The pond legend. Moss grows on its back.'],
+  ['Copper Roach',0,0,0,0.4,7,'Calm','scales','#c98a5e','#8f5a36','Copper flanks, cheerful appetite.'],
+  ['Sedge Bream',0,1,2,1.5,18,'Calm','plain','#a8b39a','#71806a','Schooling bream that graze the sedge beds.'],
+  // 1 Larkspur River
+  ['River Trout',1,1,1,1.1,26,'Darter','spots','#b98d68','#6e4f36','Reads the current better than you do.'],
+  ['Rainbow Runner',1,2,0,1.4,44,'Surger','stripe','#7fb6c9','#d97b8f','Leaps twice before it even feels the hook.'],
+  ['Stone Loach',1,0,3,0.2,5,'Calm','mottle','#8a7f6e','#5c5344','Lives under one particular stone.'],
+  ['Grayling',1,2,1,0.9,52,'Trickster','fin','#9aa7c9','#5d6b96','Its sail fin catches evening light.'],
+  ['Chub King',1,1,2,2.2,30,'Bruiser','scales','#a39a7d','#6f6750','Head like a fist, opinions to match.'],
+  ['Barbel',1,2,3,3.8,66,'Diver','plain','#b08a5e','#77572f','Four whiskers, zero patience.'],
+  ['Dace Flash',1,0,0,0.3,6,'Darter','plain','#d8dee2','#9aa7ad','Gone before the ripple closes.'],
+  ['Salmon Herald',1,3,1,5.6,180,'Surger','spots','#c97f6e','#7d4a3d','First up the falls each season.'],
+  ['Ghost Eel',1,3,3,2.7,165,'Trickster','plain','#cfd4d8','#8b939c','Pale as river fog, twice as slippery.'],
+  ['Crayfish Thief',1,1,2,0.8,20,'Trickster','mottle','#a66a4f','#6e4230','Not a fish. Steals bait anyway.'],
+  ['Larkspur Sturgeon',1,4,3,18.0,520,'Bruiser','plates','#7d8894','#4a545e','Armoured, ancient, unimpressed.'],
+  // 2 Amber Reservoir
+  ['Reservoir Bass',2,1,1,2.0,36,'Surger','stripe','#6e8f5f','#3d5a34','Hits a lure like it owes money.'],
+  ['Sunfish',2,0,0,0.5,10,'Darter','patches','#e0a458','#b06a2e','A coin of summer with fins.'],
+  ['Walleye',2,2,2,3.1,72,'Diver','mottle','#b3a06e','#77683d','Eyes built for the amber dusk.'],
+  ['Bluegill',2,0,1,0.4,8,'Calm','patches','#7d9fc4','#47648c','Bold for its size. Very bold.'],
+  ['Muskie',2,3,1,7.4,210,'Surger','stripes','#8a9a6e','#55663d','The fish of ten thousand casts.'],
+  ['Channel Cat',2,1,3,4.6,48,'Diver','plain','#7a8a99','#4c5a66','Follows scent trails across the flats.'],
+  ['Crappie',2,1,1,0.7,16,'Calm','spots','#b9c2b0','#7d8a72','Paper mouth, gentle take.'],
+  ['Amber Gar',2,2,0,3.3,84,'Trickster','plates','#9a8a5e','#66572f','A living fossil with a beak.'],
+  ['Golden Shiner',2,0,0,0.2,5,'Darter','plain','#e6d28a','#b39a4a','Baitfish royalty, briefly.'],
+  ['Deep Reservoir Carp',2,2,3,6.8,96,'Bruiser','scales','#b3925e','#7d6236','Sulked on the dam wall for a decade.'],
+  ['The Amber Leviathan',2,4,2,22.0,640,'Bruiser','moss','#a87f42','#6b4f24','Sonar operators refuse to discuss it.'],
+  // 3 Mangrove Estuary
+  ['Mangrove Snapper',3,1,1,1.9,42,'Surger','plain','#c46e5e','#8a4234','Roots are its fortress.'],
+  ['Mudskipper',3,0,0,0.2,7,'Trickster','spots','#9a8a72','#665a44','Walks. Judges you from the mud.'],
+  ['Tarpon',3,3,0,12.5,260,'Surger','scales','#cfd8dc','#8fa3ab','Silver king; jumps like a thrown axe.'],
+  ['Snook',3,2,1,4.4,98,'Darter','stripe','#b8c4a8','#77875f','Black lateral line, ambush artist.'],
+  ['Archerfish',3,2,0,0.6,64,'Trickster','stripes','#d8cf9a','#8a7d4a','Spits insects off leaves. Show-off.'],
+  ['Estuary Cod',3,1,3,3.9,54,'Bruiser','mottle','#8f7d5e','#5e4f36','Mottled patience in the channel.'],
+  ['Pinfish',3,0,1,0.3,6,'Calm','stripes','#cfc9a8','#948c66','Spines up, always.'],
+  ['Bonefish',3,2,1,2.6,88,'Darter','plain','#dfe6e8','#a8b8bc','Ghost of the flats, speed of a rumour.'],
+  ['Mangrove Jack',3,2,2,5.1,110,'Bruiser','plain','#a85e4f','#6e3628','Dirty fighter around the roots.'],
+  ['Giant Trevally',3,3,1,14.0,300,'Surger','plain','#9fb2b8','#63787f','Hunts in packs, fears nothing.'],
+  ['Mother of Tides',3,4,2,26.0,780,'Surger','scales','#7fb0a8','#3f6e66','The estuary breathes when she passes.'],
+  // 4 Coral Shallows
+  ['Clown Wrasse',4,0,1,0.8,38,'Trickster','patches','#e08a4f','#b85a2e','Painted by a cheerful vandal.'],
+  ['Parrotfish',4,1,1,2.3,46,'Calm','patches','#5fb8a8','#2e7d6e','Eats coral, makes beaches.'],
+  ['Blue Tang',4,2,0,0.9,74,'Darter','plain','#4f7fd9','#2e4f96','A shard of deep blue.'],
+  ['Grouper',4,2,3,8.6,150,'Diver','mottle','#9a6e52','#63452f','A boulder that occasionally eats.'],
+  ['Moorish Idol',4,2,1,0.5,82,'Trickster','stripes','#f0e6c8','#333333','Banner fin, impossible stripes.'],
+  ['Coral Trout',4,2,2,3.4,104,'Surger','spots','#d96e5e','#963d2e','Scarlet spots over the bommies.'],
+  ['Triggerfish',4,1,2,1.7,40,'Bruiser','patches','#8a9ab8','#55688c','Locks its spine and dares you.'],
+  ['Seahorse',4,3,1,0.1,190,'Calm','plates','#e6c46e','#b3923d','A chess piece that swims upright.'],
+  ['Reef Shark Pup',4,3,1,6.2,240,'Surger','plain','#a8b8c4','#6e828f','Small shark, big opinions.'],
+  ['Napoleon Wrasse',4,3,2,16.0,340,'Bruiser','mottle','#6ea89a','#3f6e5f','Forehead like a green cliff.'],
+  ['The Coral Sovereign',4,4,2,30.0,950,'Bruiser','patches','#e07f9a','#96455e','Every reef fish bows, briefly.'],
+  // 5 Storm Coast
+  ['Mackerel',5,0,0,0.7,14,'Darter','stripes','#6e9ab8','#3d637f','Tigers of the surface shoal.'],
+  ['Sea Bass',5,2,1,3.6,92,'Surger','plain','#b8c8d4','#778f9e','Silver hunter of the surf line.'],
+  ['Pollack',5,1,2,2.8,44,'Diver','plain','#8a7a52','#5c4f30','Kelp-bed lurker, bronze flank.'],
+  ['Conger Eel',5,2,3,9.4,130,'Diver','plain','#6e6e66','#44443d','A muscle with a grudge.'],
+  ['Cod',5,1,2,5.2,68,'Bruiser','mottle','#9aa88a','#637055','Beard, bulk, and cold-water calm.'],
+  ['Halibut',5,3,3,19.0,380,'Bruiser','mottle','#8f8474','#5c5344','A door that swims. Both eyes up.'],
+  ['Garfish',5,1,0,0.9,30,'Darter','plain','#7fb89a','#476e5a','Green bones, needle beak.'],
+  ['Storm Ray',5,3,2,11.0,290,'Trickster','spots','#7d8aa8','#4a5670','Flies underwater through the swell.'],
+  ['Bluefin Tuna',5,3,1,28.0,460,'Surger','stripe','#4f6e96','#2e425e','Warm-blooded torpedo. Hold on.'],
+  ['Wrasse King',5,1,2,1.6,36,'Trickster','patches','#c46e8a','#8a425e','Changes colour, changes sex, changes mind.'],
+  ['The Gale Serpent',5,4,1,34.0,1100,'Surger','scales','#5e8aa8','#33566e','Sailors swear it rides the storm front.'],
+  // 6 Glacier Fjord
+  ['Arctic Char',6,2,2,2.5,96,'Darter','spots','#c98a7d','#8a5245','Ember spots in ice water.'],
+  ['Fjord Cod',6,1,2,4.8,62,'Bruiser','mottle','#a8b39a','#6e7a5f','Slow, cold, enormous patience.'],
+  ['Ice Pike',6,2,1,5.9,124,'Surger','spots','#9ab8a8','#5f7d6e','Hunts under the shelf ice.'],
+  ['Whitefish',6,0,1,1.2,24,'Calm','plain','#dfe4e2','#a8b2ae','Pale as the light it lives in.'],
+  ['Atlantic Salmon',6,3,1,7.8,230,'Surger','spots','#c4a89a','#8a6e5f','Leaps the fjord falls for love.'],
+  ['Wolffish',6,2,3,8.9,142,'Bruiser','mottle','#7d7a8a','#4f4c5e','Teeth for crushing urchins. And hooks.'],
+  ['Capelin',6,0,0,0.1,4,'Darter','plain','#cfd8ce','#93a393','The fjord runs on these.'],
+  ['Greenland Shark',6,3,3,42.0,620,'Diver','plain','#8a9296','#565e62','Older than the harbour. Slower, too.'],
+  ['Lumpsucker',6,1,2,1.4,34,'Calm','mottle','#b87d8a','#7d4f5a','A suction cup with fins.'],
+  ['Fjord Trout',6,1,1,1.8,40,'Darter','spots','#a89a7d','#6e6245','Sea-run and silver-bright.'],
+  ['The Glacier Heart',6,4,3,38.0,1250,'Diver','plates','#bfe0ea','#6ea8bc','A fish the colour of deep ice.'],
+  // 7 Abyssal Trench
+  ['Lanternfish',7,0,1,0.2,58,'Darter','lights','#4f6e8a','#bfe8ff','Carries its own harbour lights.'],
+  ['Viperfish',7,2,3,0.6,170,'Surger','lights','#5e5e7d','#c9f2ff','Teeth longer than its skull.'],
+  ['Anglerfish',7,3,3,4.2,390,'Trickster','mottle','#4a4258','#ffe89a','The lure is the least of it.'],
+  ['Gulper Eel',7,2,3,2.1,210,'Trickster','plain','#6e5e7d','#453a52','Mostly mouth, entirely unbothered.'],
+  ['Oarfish',7,3,2,24.0,540,'Darter','stripe','#d8dee6','#c46e5e','The sea-serpent of every old map.'],
+  ['Coelacanth',7,3,3,32.0,720,'Bruiser','scales','#5e7d96','#38526b','Extinct, allegedly. Tell that to it.'],
+  ['Hatchetfish',7,0,0,0.1,66,'Calm','lights','#9ab8c9','#e8f7ff','Silver blade, belly of stars.'],
+  ['Fangtooth',7,2,3,0.8,230,'Bruiser','mottle','#6e4a3d','#453026','Largest teeth for its size on Earth.'],
+  ['Barreleye',7,3,3,0.4,430,'Calm','lights','#7da89a','#d8ffe8','Transparent head, eyes like green barrels.'],
+  ['Dragonfish',7,2,3,0.5,260,'Surger','lights','#3d4a6e','#ff9ab8','Red light only it can see.'],
+  ['The Tideledger',7,4,3,55.0,2000,'Surger','lights','#2e3d5e','#ffe89a','Every catch ever lost, written on its flank.'],
+];
+
+export const FISH = ROWS.map((r, i) => ({
+  id: i, name: r[0], water: r[1], rarity: r[2], depth: r[3], weight: r[4],
+  price: r[5], temperament: r[6], pattern: r[7], body: r[8], fin: r[9], note: r[10],
+  strength: Math.round(18 + r[4] * 2.6 + r[2] * 16),
+  stamina: Math.round(40 + r[4] * 3.2 + r[2] * 22),
+  speed: 0.6 + (i % 7) * 0.13 + r[2] * 0.08,
+}));
+
+export function fishInWater(waterId) { return FISH.filter(f => f.water === waterId); }
+export function fishById(id) { return FISH[id] || FISH[0]; }
