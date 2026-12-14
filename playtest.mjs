@@ -149,7 +149,7 @@ try {
     T.press('s');
     assert(G.panel === 'shop', 'shop opens');
     T.press('tab'); T.press('tab'); T.press('tab');
-    assert(G.shopTab === 3, 'bait wall shelf (all 28)');
+    assert(G.shopTab === 3, 'bait wall shelf (all 432 baits)');
     const stockBefore = G.profile.baitStock[0] || 0, coinsBefore = G.profile.coins;
     T.selection = 0; G.selection = 0;
     T.press('enter');
@@ -181,6 +181,36 @@ try {
     assert(G.expeditionResult && G.expeditionResult.banked === haul, 'haul banked on surface');
     assert(G.profile.coins === purseBeforeSurface + haul, 'purse rose by exactly the banked haul');
     assert(G.expeditionResult.won === false, 'early surface banks without winning');
+
+    // --- Storm Chase (mode 7): storm weather forced, 10-fish target ---
+    assert(T.modes.length === 8, '8 modes on the title screen');
+    T.press('escape');
+    assert(G.phase === 'title', 'back to title for Storm Chase');
+    T.press('7'); T.press('enter');
+    assert(G.mode === 'storm' && G.phase === 'aim' && G.dayTarget === 10, 'storm chase started, target 10');
+    const stormNames = T.stormWeathers();
+    assert(stormNames.length >= 5 && stormNames.includes(G.weather),
+      'storm-family weather forced (' + G.weather + ' of ' + stormNames.length + ')');
+    const firstStorm = G.weather;
+    T.step(200); // weather timer expires: the replacement must still be storm-family
+    assert(stormNames.includes(G.weather),
+      'storm holds after weather turn (' + firstStorm + ' -> ' + G.weather + ')');
+
+    // --- Golden Hour Rush (mode 8): light held, timer verdict ---
+    T.press('p'); T.press('q');
+    assert(G.phase === 'title', 'back to title for Golden Hour Rush');
+    T.press('8'); T.press('enter');
+    assert(G.mode === 'golden' && G.phase === 'aim' && G.dayTarget === 6, 'golden rush started, target 6');
+    assert(G.weather === 'Golden Hour' && G.hour >= 17.2 && G.hour <= 19.2,
+      'golden hour pinned (' + G.weather + ' ' + G.hour.toFixed(2) + ')');
+    assert(G.timeLeft === 240, 'rush timer 240s');
+    T.step(60);
+    assert(G.weather === 'Golden Hour' && G.hour >= 17.2 && G.hour <= 19.2 && G.timeLeft < 240,
+      'light held while timer runs (hour ' + G.hour.toFixed(2) + ')');
+    T.step(220); // run the light out with an empty basket: a loss verdict
+    assert(G.phase === 'dayEnd' && G.modeResult && G.modeResult.mode === 'golden' && G.modeResult.won === false,
+      'golden rush loss verdict at timer end');
+    assert((G.profile.stats.goldenRushDays || 0) >= 1, 'golden rush day stat tracked');
     return log;
     })() }; } catch (err) { return { log: window.__playtestLog || [], error: String(err && err.message || err) }; } })()`);
 

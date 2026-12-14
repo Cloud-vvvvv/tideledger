@@ -1,12 +1,14 @@
 // Tideledger rules test: data integrity, bite odds, tension fights, economy, commissions, saves.
-import { FISH, RARITY_NAMES, fishInWater } from './game/src/data-fish.js';
-import { ACHIEVEMENTS, BAITS, COMMISSIONS, EXPEDITION_BANDS, GEAR, LINES, MODES, REELS, RIVALS, RODS, WATERS, WEATHERS, phaseForHour } from './game/src/data-world.js';
+import { readFileSync } from 'node:fs';
+import { ALL_MODES, EXTRA_MODES, TITLE_MODE_ROWS } from './game/src/render.js';
+import { FISH, RARITY_NAMES, TRAITS, fishInWater } from './game/src/data-fish.js';
+import { ACHIEVEMENTS, BAITS, CHARMS, COMMISSIONS, EVENTS, EXPEDITION_BANDS, GEAR, LINES, MODES, REELS, RIVALS, RODS, WATERS, WEATHERS, phaseForHour } from './game/src/data-world.js';
 import {
   biteRate, buyBait, buyGear, checkQuests, clamp, expeditionDescend, expeditionDrain,
   expeditionFightDrain, expeditionForecast, expeditionOnCast, expeditionOnLand, expeditionStay,
   expeditionSurface, expeditionWaitDrain, freshProfile, gradeFor, idlePolicy, makeRng,
   mashPolicy, newExpedition, newFight, parseProfile, pickFish, priceFor, questProgress, rollWeight, seedFromText,
-  serializeProfile, simulateFight, smartPolicy, stepFight, tournamentScore, waterUnlocked,
+  serializeProfile, simulateFight, smartPolicy, stepFight, tournamentScore, waterRule, waterUnlocked, weatherTensionMul,
 } from './game/src/engine.js';
 
 let passed = 0, failed = 0;
@@ -18,22 +20,69 @@ function ok(cond, label) {
 function eq(a, b, label) { ok(a === b, `${label}: ${a} !== ${b}`); }
 
 // ---- catalogue depth ----
-eq(FISH.length, 88, '88 fish');
-eq(WATERS.length, 8, '8 waters');
-eq(BAITS.length, 28, '28 baits');
-eq(GEAR.length, 18, '18 gear');
-eq(RODS.length + REELS.length + LINES.length, 18, '6+6+6 gear');
-eq(COMMISSIONS.length, 40, '40 commissions');
-eq(ACHIEVEMENTS.length, 36, '36 achievements');
-eq(MODES.length, 4, '4 modes');
-eq(RIVALS.length, 7, '7 rivals');
-eq(new Set(FISH.map(f => f.name)).size, 88, 'unique fish names');
-eq(new Set(BAITS.map(b => b.name)).size, 28, 'unique bait names');
-eq(new Set(COMMISSIONS.map(q => q.name)).size, 40, 'unique commissions');
+eq(FISH.length, 1152, '1152 fish');
+eq(FISH.filter(f => f.rarity === 4).length, 72, '72 legends');
+eq(WATERS.length, 12, '12 waters');
+eq(BAITS.length, 432, '432 baits');
+eq(GEAR.length, 180, '180 gear');
+eq(RODS.length + REELS.length + LINES.length, 180, '60+60+60 gear');
+eq(RODS.length, 60, '60 rods'); eq(REELS.length, 60, '60 reels'); eq(LINES.length, 60, '60 lines');
+eq(COMMISSIONS.length, 540, '540 commissions');
+eq(ACHIEVEMENTS.length, 432, '432 achievements');
+eq(CHARMS.length, 192, '192 charms');
+eq(EVENTS.length, 144, '144 day events');
+eq(TRAITS.length, 96, '96 fish traits');
+eq(ALL_MODES.length, 8, '8 modes');
+eq(RIVALS.length, 96, '96 rivals');
+eq(WEATHERS.length, 48, '48 weathers');
+eq(new Set(FISH.map(f => f.name)).size, 1152, 'unique fish names');
+eq(new Set(BAITS.map(b => b.name)).size, 432, 'unique bait names');
+eq(new Set(COMMISSIONS.map(q => q.name)).size, 540, 'unique commissions');
+eq(new Set(GEAR.map(g => g.name)).size, 180, 'unique gear names');
+eq(new Set(ACHIEVEMENTS.map(a => a.name)).size, 432, 'unique achievement names');
+eq(new Set(CHARMS.map(ch => ch.name)).size, 192, 'unique charm names');
+eq(new Set(EVENTS.map(e => e.name)).size, 144, 'unique event names');
+eq(new Set(TRAITS.map(t => t.name)).size, 96, 'unique trait names');
+eq(new Set(RIVALS.map(r => r.name)).size, 96, 'unique rival names');
+eq(new Set(WEATHERS.map(w => w.name)).size, 48, 'unique weather names');
+eq(new Set(ALL_MODES.map(m => m.id)).size, 8, 'unique mode ids');
+eq(new Set(ALL_MODES.map(m => m.name)).size, 8, 'unique mode names');
+
+// ---- the two challenge modes: definitions + wiring ----
+{
+  const storm = ALL_MODES.find(m => m.id === 'storm');
+  const golden = ALL_MODES.find(m => m.id === 'golden');
+  ok(storm && golden, 'Storm Chase and Golden Hour Rush are in ALL_MODES');
+  eq(EXTRA_MODES.length, 2, 'two runtime-extended modes');
+  eq(ALL_MODES[6].id, 'storm', 'Storm Chase is mode 7 (key 7)');
+  eq(ALL_MODES[7].id, 'golden', 'Golden Hour Rush is mode 8 (key 8)');
+  eq(storm.target, 10, 'storm target 10 fish');
+  eq(golden.target, 6, 'golden target 6 fish');
+  ok(storm.bonus > 0 && golden.bonus > 0, 'challenge win bonuses set');
+  ok(storm.tag.length > 20 && golden.tag.length > 20, 'challenge tags explain the rules');
+  ok(WEATHERS.some(w => w.stat === 'storm' || w.statKey === 'storm'), 'storm-family weathers exist to force');
+  ok(WEATHERS.some(w => w.name === 'Golden Hour'), 'Golden Hour weather exists to pin');
+  // title rows: 8 modes fit 1280x720 without overlap
+  ok(TITLE_MODE_ROWS.rowH <= TITLE_MODE_ROWS.pitch, 'title rows do not overlap');
+  ok(TITLE_MODE_ROWS.top + ALL_MODES.length * TITLE_MODE_ROWS.pitch <= 668, '8 title rows end above the footer');
+  ok(TITLE_MODE_ROWS.x >= 0 && TITLE_MODE_ROWS.x + TITLE_MODE_ROWS.w <= 1280, 'title rows inside the frame');
+  // wiring points in main.js (startDay, forced weather/clock, tension, price,
+  // stats, verdict, keys 1-8, click rows) and render.js (HUD + day-end title)
+  const mainSrc = readFileSync(new URL('./game/src/main.js', import.meta.url), 'utf8');
+  const renderSrc = readFileSync(new URL('./game/src/render.js', import.meta.url), 'utf8');
+  for (const needle of ["G.mode === 'storm'", "G.mode === 'golden'", 'stormChaseWins', 'goldenRushWins',
+    'stormCaught', 'goldenRushCaught', 'G.modeResult', '/^[1-8]$/', 'TITLE_MODE_ROWS', 'ALL_MODES']) {
+    ok(mainSrc.includes(needle), `main.js wires ${needle}`);
+  }
+  for (const needle of ['Storm Chase', 'Golden Hour Rush', 'ALL_MODES.length} MODES', 'challenge.won']) {
+    ok(renderSrc.includes(needle), `render.js wires ${needle}`);
+  }
+}
 
 for (const water of WATERS) {
   const pool = fishInWater(water.id);
-  eq(pool.length, 11, `${water.name} has 11 species`);
+  eq(pool.length, 96, `${water.name} has 96 species`);
+  eq(pool.filter(f => f.rarity === 4).length, 6, `${water.name} has 6 legends`);
   ok(pool.some(f => f.rarity === 4), `${water.name} has a legend`);
   ok(pool.some(f => f.rarity === 0), `${water.name} has commons`);
   ok(pool.some(f => f.depth === 0) && pool.some(f => f.depth === 3), `${water.name} spans depths`);
@@ -41,11 +90,60 @@ for (const water of WATERS) {
 }
 for (let i = 1; i < WATERS.length; i++) ok(WATERS[i].unlock > WATERS[i - 1].unlock, 'unlock ladder rises');
 
+// ---- round-6 waters: distinct rules + new rule fields actually bite ----
+{
+  eq(new Set(WATERS.map(w => w.rule.name)).size, 12, '12 waters, 12 distinct rule names');
+  ok(WATERS[8].rule.depthFocus > 0, 'Moonpool Cenote Echo Depth: depthFocus set');
+  ok(WATERS[9].rule.weed > 0, 'Sargasso Drift Weed Drag: weed set');
+  ok(WATERS[10].rule.fray > 1, 'Ember Vent Field Vent Heat: fray > 1');
+  ok(WATERS[11].rule.rarityPrice > 0, 'The Ninth Sea Ledger Premium: rarityPrice set');
+  eq(waterRule(8).depthFocus, WATERS[8].rule.depthFocus, 'waterRule exposes depthFocus');
+  eq(waterRule(9).weed, WATERS[9].rule.weed, 'waterRule exposes weed');
+  eq(waterRule(10).fray, WATERS[10].rule.fray, 'waterRule exposes fray');
+  eq(waterRule(11).rarityPrice, WATERS[11].rule.rarityPrice, 'waterRule exposes rarityPrice');
+  // depthFocus: exact-band premium is far steeper in the cenote than the pond
+  const base = FISH.find(f => f.rarity === 0);
+  const offBait = { ...BAITS[0], water: 99 }; // same bait mismatch in both waters
+  const depthRatio = wid => {
+    const fish = { ...base, water: wid, depth: 1, rarity: 0 };
+    return biteRate({ weather: 'Calm', hour: 12, bait: offBait, fish, depth: 1 })
+      / biteRate({ weather: 'Calm', hour: 12, bait: offBait, fish, depth: 2 });
+  };
+  ok(depthRatio(8) > depthRatio(0) * 1.5, `Echo Depth steepens exact-depth bite (${depthRatio(8).toFixed(2)} vs pond ${depthRatio(0).toFixed(2)})`);
+  // rarityPrice: legend/common price ratio rises only in the Ninth Sea
+  const rarityRatio = wid => priceFor({ ...base, water: wid, rarity: 4, price: 1000 }, base.weight, 0)
+    / priceFor({ ...base, water: wid, rarity: 0, price: 1000 }, base.weight, 0);
+  ok(rarityRatio(11) > 1.3 && rarityRatio(0) === 1, `Ledger Premium pays per rarity tier (${rarityRatio(11).toFixed(2)} vs pond ${rarityRatio(0).toFixed(2)})`);
+  // weed + fray via stepFight: identical fights, one field changed
+  const driftFish = FISH.find(f => f.water === 9 && f.rarity === 0);
+  const probe = mut => {
+    const f = newFight(driftFish, driftFish.weight, { rod: 5, reel: 5, line: 5 });
+    f.current = 0; f.snag = 0; mut(f);
+    const d0 = f.distance;
+    stepFight(f, 0.1, { reel: true, give: false, lean: 0 }, () => 0.5);
+    return { gained: d0 - f.distance, fray: f.fray };
+  };
+  const noWeed = probe(f => { f.weed = 0; f.tension = 50; });
+  const weedy = probe(f => { f.weed = WATERS[9].rule.weed; f.tension = 50; });
+  ok(weedy.gained < noWeed.gained, `Weed Drag slows line gain (${weedy.gained.toFixed(3)} < ${noWeed.gained.toFixed(3)})`);
+  const cool = probe(f => { f.frayMul = 1; f.tension = 112; f.safeLimit = 52; });
+  const vent = probe(f => { f.frayMul = WATERS[10].rule.fray; f.tension = 112; f.safeLimit = 52; });
+  ok(vent.fray > cool.fray * 1.4, `Vent Heat frays faster above safe limit (${vent.fray.toFixed(2)} vs ${cool.fray.toFixed(2)})`);
+  // water-master badges for the new waters exist and main.js can evaluate them
+  for (const k of ['water8', 'water9', 'water10', 'water11']) {
+    ok(ACHIEVEMENTS.some(a => a.spec && a.spec.k === k), `water-master spec key ${k} in achievements`);
+  }
+  const mainSrc = readFileSync(new URL('./game/src/main.js', import.meta.url), 'utf8');
+  ok(mainSrc.includes('/^water\\d+$/.test(k)'), 'main.js specValue handles waterN keys');
+  ok(mainSrc.includes('WATERS.slice(0, 8)'), 'main.js positional water badges restricted to first 8');
+  ok(mainSrc.includes('mapGrid()'), 'main.js map click uses shared mapGrid geometry');
+}
+
 for (const fish of FISH) {
   ok(fish.weight > 0 && fish.price > 0, `${fish.name} weight/price positive`);
   ok(fish.rarity >= 0 && fish.rarity <= 4, `${fish.name} rarity in range`);
   ok(fish.depth >= 0 && fish.depth <= 3, `${fish.name} depth in range`);
-  ok(fish.water >= 0 && fish.water < 8, `${fish.name} water in range`);
+  ok(fish.water >= 0 && fish.water < 12, `${fish.name} water in range`);
   ok(fish.note.length > 8, `${fish.name} has codex note`);
   ok(fish.strength > 0 && fish.stamina > 0 && fish.speed > 0, `${fish.name} fight stats`);
   ok(/^#[0-9a-f]{6}$/i.test(fish.body) && /^#[0-9a-f]{6}$/i.test(fish.fin), `${fish.name} colours`);
@@ -53,7 +151,7 @@ for (const fish of FISH) {
 }
 for (const bait of BAITS) {
   ok(bait.price > 0 && bait.lure > 0, `${bait.name} priced`);
-  ok(bait.water >= 0 && bait.water < 8 && bait.depth >= 0 && bait.depth <= 3, `${bait.name} matched`);
+  ok(bait.water >= 0 && bait.water < 12 && bait.depth >= 0 && bait.depth <= 3, `${bait.name} matched`);
 }
 for (const table of [RODS, REELS, LINES]) {
   for (let i = 1; i < table.length; i++) ok(table[i].price > table[i - 1].price, 'gear price ladder');
@@ -79,7 +177,7 @@ ok(phaseForHour(6).bite > phaseForHour(12).bite, 'dawn beats midday');
 ok(phaseForHour(18).name === 'Golden Hour', 'golden hour phase');
 
 // ---- picking + weights + prices ----
-for (let water = 0; water < 8; water++) {
+for (let water = 0; water < 12; water++) {
   const rng = makeRng(1000 + water);
   const seen = new Set();
   for (let i = 0; i < 400; i++) {
@@ -100,12 +198,19 @@ for (let water = 0; water < 8; water++) {
   const rng = makeRng(42);
   let legends = 0, commons = 0;
   for (let i = 0; i < 6000; i++) {
-    const f = pickFish(rng, i % 8, BAITS[1], i % 4, 18, 'Golden Hour');
+    const f = pickFish(rng, i % 12, BAITS[1], i % 4, 18, 'Golden Hour');
     if (f.rarity === 4) legends++;
     if (f.rarity === 0) commons++;
   }
   ok(legends < commons / 4, `legends rare (${legends} vs ${commons} commons)`);
   ok(legends > 0, 'legends possible');
+}
+
+// heaviest legends: pull is soft-capped so top tackle + charms can land them
+{
+  const heaviest = [...FISH].sort((a, b) => b.weight - a.weight)[0];
+  const f = newFight(heaviest, heaviest.weight, { rod: RODS.length - 1, reel: REELS.length - 1, line: LINES.length - 1 }); // top shelf (60th tier at full catalogue)
+  ok(f.effStrength < heaviest.strength && f.effStrength > 120, 'legend pull soft-capped but still brutal');
 }
 
 // ---- the fight: reading beats mashing beats idling ----
@@ -128,18 +233,18 @@ ok(smartWins / fights > 0.55, `skilled angler lands most fish (${smartWins}/${fi
 
 // gear matters against the same legend
 {
-  const legend = FISH[87];
+  const legend = [...FISH].filter(f => f.rarity === 4).sort((a, b) => b.weight - a.weight)[0];
   let weak = 0, strong = 0;
   for (let seed = 1; seed <= 24; seed++) {
-    if (simulateFight(legend, 48, starter, smartPolicy, seed).done === 'landed') weak++;
-    if (simulateFight(legend, 48, pro, smartPolicy, seed).done === 'landed') strong++;
+    if (simulateFight(legend, legend.weight, starter, smartPolicy, seed).done === 'landed') weak++;
+    if (simulateFight(legend, legend.weight, pro, smartPolicy, seed).done === 'landed') strong++;
   }
   ok(strong >= weak, `tackle upgrades help vs legend (${strong} vs ${weak})`);
 }
 // tension invariants under random input
 for (let trial = 0; trial < 260; trial++) {
   const rng = makeRng(trial * 7 + 3);
-  const fish = FISH[trial % 88];
+  const fish = FISH[trial % FISH.length];
   const f = newFight(fish, fish.weight * (0.6 + rng()), { rod: trial % 6, reel: trial % 6, line: trial % 6 });
   for (let t = 0; t < 900 && !f.done; t++) {
     stepFight(f, 1 / 30, { reel: rng() < 0.6, give: rng() < 0.15, lean: Math.floor(rng() * 3) - 1 }, rng);
@@ -176,9 +281,9 @@ for (const fish of FISH) {
   const after = p.coins;
   ok(buyGear(p, 'rod', 3).ok && p.coins === after, 're-equip is free');
   ok(buyBait(p, 25, 5).ok && p.baitStock[25] === 5, 'buy bait stock');
-  ok(!buyBait(p, 99).ok && !buyGear(p, 'hat', 1).ok, 'bad items refused');
+  ok(!buyBait(p, BAITS.length + 99).ok && !buyGear(p, 'hat', 1).ok, 'bad items refused');
   ok(waterUnlocked(p, 0), 'pond open');
-  const rich = freshProfile(); rich.stats.careerCoins = 5000;
+  const rich = freshProfile(); rich.stats.careerCoins = 20000;
   ok(WATERS.every(w => waterUnlocked(rich, w.id)), 'rich career unlocks all waters');
   const poor = freshProfile(); poor.coins = 0;
   ok(!waterUnlocked(poor, 7), 'abyss locked when poor');
@@ -198,7 +303,7 @@ for (const fish of FISH) {
   for (const q of COMMISSIONS) ok(questProgress(p, q) >= 0, `progress readable: ${q.name}`);
   const full = freshProfile();
   full.codex = Object.fromEntries(FISH.map(f => [f.id, { count: 1, best: f.weight }]));
-  eq(questProgress(full, COMMISSIONS.find(q => q.name === 'Full Ledger')), 88, 'full codex counts');
+  eq(questProgress(full, COMMISSIONS.find(q => q.name === 'Full Ledger')), 1152, 'full codex counts');
 }
 
 // ---- determinism + save round-trip ----
@@ -220,7 +325,7 @@ for (const fish of FISH) {
 
 
 // ---- achievements: every badge states its condition, none is filler ----
-eq(new Set(ACHIEVEMENTS.map(a => a.desc)).size, 36, 'unique achievement descriptions');
+eq(new Set(ACHIEVEMENTS.map(a => a.desc)).size, 432, 'unique achievement descriptions');
 for (const ach of ACHIEVEMENTS) {
   ok(ach.desc.length >= 28, `${ach.name} desc is specific (${ach.desc.length} chars)`);
   ok(!/milestone/i.test(ach.desc), `${ach.name} desc is not generic filler`);
@@ -229,8 +334,8 @@ for (const ach of ACHIEVEMENTS) {
 }
 
 // ---- Deep Expedition: bands, oxygen budget, the descend/surface gamble ----
-eq(EXPEDITION_BANDS.length, 8, '8 expedition bands');
-for (let i = 0; i < 8; i++) {
+eq(EXPEDITION_BANDS.length, 12, '12 expedition bands');
+for (let i = 0; i < 12; i++) {
   const band = EXPEDITION_BANDS[i];
   eq(band.band, i, `band ${i} indexed`);
   ok(band.depthM > 0 && band.pressure >= 1 && band.castOxygen > 0, `band ${i} depth/pressure/cost`);
@@ -242,14 +347,14 @@ for (let i = 0; i < 8; i++) {
     ok(band.descendOxygen > 0, 'descending costs oxygen');
   }
   ok(expeditionFightDrain(i) > expeditionWaitDrain(i), `band ${i} fighting drains faster than waiting`);
-  if (i > 0) ok(expeditionFightDrain(i) > expeditionFightDrain(i - 1), 'fight drain rises with depth');
+  if (i > 0 && !EXPEDITION_BANDS[i].drainMul) ok(expeditionFightDrain(i) > expeditionFightDrain(i - 1), 'fight drain rises with depth (relief bands exempt)');
 }
 {
   // an efficient descent is winnable: one cast + one 12 s fight per band, then surface
   const exp = newExpedition();
   eq(exp.oxygen, 120, 'expedition oxygen tank');
   eq(exp.state, 'diving', 'expedition starts diving');
-  for (let band = 0; band < 8; band++) {
+  for (let band = 0; band < 12; band++) {
     eq(exp.band, band, `reached band ${band}`);
     ok(expeditionOnCast(exp).ok, `cast at band ${band}`);
     eq(expeditionDrain(exp, 12, true), null, `fight at band ${band} keeps oxygen`);
@@ -257,7 +362,7 @@ for (let i = 0; i < 8; i++) {
     eq(exp.state, 'choice', 'landing offers the gamble');
     const f = expeditionForecast(exp);
     eq(f.haulCoins, exp.haulCoins, 'forecast shows haul at risk');
-    if (band < 7) {
+    if (band < 11) {
       ok(f.canDescend, `can descend from band ${band} on an efficient run`);
       ok(f.reserveAfterDescend > 0, 'forecast reserve positive');
       ok(expeditionDescend(exp).ok, `descend to band ${band + 1}`);
@@ -268,7 +373,7 @@ for (let i = 0; i < 8; i++) {
   ok(exp.oxygen > 0, `efficient expedition surfaces with oxygen to spare (${exp.oxygen})`);
   const surface = expeditionSurface(exp);
   ok(surface.ok && surface.won, 'surfacing with a Trench catch WINS');
-  eq(surface.banked, 100 + 150 + 200 + 250 + 300 + 350 + 400 + 450, 'whole haul banked');
+  eq(surface.banked, [0,1,2,3,4,5,6,7,8,9,10,11].reduce((t,b)=>t+100+b*50,0), 'whole haul banked');
   eq(exp.state, 'surfaced', 'expedition ends surfaced');
 }
 {
@@ -286,7 +391,7 @@ for (let i = 0; i < 8; i++) {
 {
   // greed at the Trench floor: oxygen out underwater loses the entire haul
   const exp = newExpedition();
-  exp.band = 7; exp.oxygen = 20;
+  exp.band = 11; exp.oxygen = 20;
   expeditionOnLand(exp, { coins: 900, kg: 30 });
   ok(exp.trenchCatch, 'greedy run has the trench catch');
   expeditionStay(exp);
@@ -303,8 +408,9 @@ for (let i = 0; i < 8; i++) {
 {
   // the forecast refuses a descent the tank cannot pay for
   const exp = newExpedition();
-  exp.band = 5; exp.oxygen = 12;
+  exp.band = 5; exp.oxygen = 30;
   expeditionOnLand(exp, { coins: 300, kg: 4 });
+  exp.oxygen = 5; // after any air-pocket refund: too low to descend
   const f = expeditionForecast(exp);
   ok(!f.canDescend, 'forecast blocks unaffordable descent');
   ok(!expeditionDescend(exp).ok, 'descend refused on low oxygen');
@@ -312,13 +418,62 @@ for (let i = 0; i < 8; i++) {
   const surface = expeditionSurface(exp);
   ok(surface.ok && surface.banked === 300, 'low-oxygen surface still banks');
   // pressure squeezes the safe tension limit
-  const calm = newFight(FISH[87], 48, pro);
-  const deep = newFight(FISH[87], 48, pro, { pressure: EXPEDITION_BANDS[7].pressure });
+  const trenchLegend = [...FISH].filter(f => f.rarity === 4).sort((a, b) => b.weight - a.weight)[0];
+  const calm = newFight(trenchLegend, trenchLegend.weight, pro);
+  const deep = newFight(trenchLegend, trenchLegend.weight, pro, { pressure: EXPEDITION_BANDS[7].pressure });
   ok(deep.safeLimit < calm.safeLimit, `Trench pressure tightens safe limit (${deep.safeLimit} < ${calm.safeLimit})`);
   ok(deep.safeLimit >= 52, 'safe limit stays playable');
   // haul bonus actually multiplies value
-  ok(Math.round(priceFor(FISH[87], 48, 0) * EXPEDITION_BANDS[7].haulBonus) > priceFor(FISH[87], 48, 0),
+  ok(Math.round(priceFor(trenchLegend, trenchLegend.weight, 0) * EXPEDITION_BANDS[7].haulBonus) > priceFor(trenchLegend, trenchLegend.weight, 0),
     'Trench haul bonus pays');
+}
+
+{
+  // weather tension is wired into the fight: storm-family weather heats tension
+  // and squeezes the safe limit; calm/mist/frost soften it; unknown weather is neutral
+  ok(weatherTensionMul('Storm') > 1.04, `storm weather heats tension (${weatherTensionMul('Storm')})`);
+  ok(weatherTensionMul('Mist') < 1, `mist softens tension (${weatherTensionMul('Mist')})`);
+  eq(weatherTensionMul('No Such Weather'), 1, 'unknown weather is tension-neutral');
+  eq(weatherTensionMul(undefined), 1, 'missing weather is tension-neutral');
+  for (const w of WEATHERS) {
+    const m = weatherTensionMul(w.name);
+    ok(m >= 0.9 && m <= 1.2, `${w.name} tension mul in damped range (${m})`);
+    ok((w.tension > 1) === (m > 1) || w.tension === 1, `${w.name} tension direction preserved`);
+  }
+  const anyFish = FISH.find(f => f.rarity === 2);
+  const gear = { rod: 10, reel: 10, line: 10 };
+  const stormFight = newFight(anyFish, anyFish.weight, gear, { weather: 'Storm' });
+  const calmFight = newFight(anyFish, anyFish.weight, gear, { weather: 'Calm' });
+  const mistFight = newFight(anyFish, anyFish.weight, gear, { weather: 'Mist' });
+  eq(stormFight.safeLimit, calmFight.safeLimit, 'weather heats the pull, never the safe limit');
+  ok(mistFight.weatherTensionMul < calmFight.weatherTensionMul, 'mist pull softer than calm');
+  ok(stormFight.weatherTensionMul > calmFight.weatherTensionMul, 'storm pull hotter than calm');
+  // the heaviest legend stays landable in storm weather on top tackle (smart play)
+  const heaviestLegend = [...FISH].filter(f => f.rarity === 4).sort((a, b) => b.weight - a.weight)[0];
+  const topGear = { rod: RODS.length - 1, reel: REELS.length - 1, line: LINES.length - 1 };
+  let stormLanded = 0;
+  for (let trial = 0; trial < 20; trial++) {
+    const f = newFight(heaviestLegend, heaviestLegend.weight, topGear, { weather: 'Storm' });
+    const rng = makeRng(7000 + trial);
+    for (let t = 0; t < 180 && !f.done; t += 1 / 30) stepFight(f, 1 / 30, smartPolicy(f, t), rng);
+    if (f.done === 'landed') stormLanded++;
+  }
+  ok(stormLanded >= 10, `heaviest legend landable in storm on top tackle (${stormLanded}/20)`);
+}
+{
+  // Daily Zen Stillwater Breath: wider golden band, gentler pull, kinder safe limit
+  const anyFish = FISH.find(f => f.rarity === 2);
+  const gear = { rod: 10, reel: 10, line: 10 };
+  const plain = newFight(anyFish, anyFish.weight, gear, {});
+  const zen = newFight(anyFish, anyFish.weight, gear, { zen: true });
+  ok(zen.goldenLo < plain.goldenLo, `zen golden band opens lower (${zen.goldenLo} < ${plain.goldenLo})`);
+  ok(zen.goldenHi > plain.goldenHi, `zen golden band closes higher (${zen.goldenHi} > ${plain.goldenHi})`);
+  ok(zen.waterTensionMul < plain.waterTensionMul, 'zen pull is gentler');
+  ok(zen.safeLimit > plain.safeLimit, 'zen safe limit is kinder');
+  ok(zen.zen === true && plain.zen === false, 'zen flag recorded on the fight');
+  // zen + storm weather compose without breaking the band or the limit
+  const zenStorm = newFight(anyFish, anyFish.weight, gear, { zen: true, weather: 'Storm' });
+  ok(zenStorm.goldenHi > zenStorm.goldenLo && zenStorm.safeLimit >= 52, 'zen storm fight stays playable');
 }
 
 console.log(`Tideledger tests: ${passed} passed, ${failed} failed`);
